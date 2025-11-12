@@ -1,0 +1,22 @@
+# MO Root CA – self-signed
+[ req ]
+default_bits        = 256
+distinguished_name  = dn
+prompt              = no
+string_mask         = utf8only
+default_md          = sha256
+req_extensions      = v3_req
+
+[ dn ]
+C  = FR
+O  = EasyEVSE
+OU = Mobility Operator
+CN = MO Root CA
+
+[ v3_req ]
+
+[ ext ]
+basicConstraints = critical, CA:TRUE, pathlen:2
+keyUsage         = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always

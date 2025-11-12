@@ -1,0 +1,22 @@
+# CPS Sub CA 2 – issued by CPS Sub CA 1
+[ req ]
+default_bits        = 256
+distinguished_name  = dn
+prompt              = no
+string_mask         = utf8only
+default_md          = sha256
+req_extensions      = v3_req
+
+[ dn ]
+C  = FR
+O  = EasyEVSE
+OU = CPS
+CN = CPS Sub CA 2
+
+[ v3_req ]
+
+[ ext ]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage         = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always

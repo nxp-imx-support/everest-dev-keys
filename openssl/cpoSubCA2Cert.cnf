@@ -1,0 +1,24 @@
+# CPO / CSMS Sub-CA 2 – issued by CPO Sub CA 1
+# pathlen:0 → cannot issue further sub-CAs, only leaves (SECC)
+[ req ]
+default_bits        = 256
+distinguished_name  = dn
+prompt              = no
+string_mask         = utf8only
+default_md          = sha256
+req_extensions      = v3_req
+
+[ dn ]
+C  = FR
+O  = EasyEVSE
+OU = CPO / CSMS
+CN = CPO Sub CA 2
+
+[ v3_req ]
+# empty
+
+[ ext ]
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage         = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always
