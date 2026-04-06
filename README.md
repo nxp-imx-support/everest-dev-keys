@@ -2,47 +2,45 @@
 
 ## Overview
 
-This repository provides a development-only PKI generation and verification scripts for EVerest electric vehicle charging stack.
-It automates the creation of a complete ISO 15118 /  OCPP PKI hierarchy for testing and integration within EVerest.
+This repository provides development-only PKI generation and verification scripts for the EVerest electric vehicle charging stack.
+It automates the creation of a complete ISO 15118 / OCPP PKI hierarchy for testing and integration within EVerest.
 
-The script produces all necessary root, intermediate, and leaf certificates required for:
-- ISO 15118 (V2G) communication between EVSE and EV,
+The scripts produce all necessary root, intermediate, and leaf certificates required for:
+- ISO 15118-2 and ISO 15118-20 (V2G) communication between EVSE and EV,
 - OCPP (CSMS) secure communication between backend and charger,
 - OEM, MO, MF, and other ecosystem entities.
 
-It can also optionally interface with an NXP SE050 secure element to generate and store private keys securely in hardware, while maintaining the ability to sign corresponding CSRs using locally generated CA keys for development.
+They can optionally interface with an NXP SE050 secure element to generate and store private keys in hardware, while maintaining the ability to sign corresponding CSRs using locally generated CA keys.
 
 ---
 
 ## Features
 
-- Generates a complete PKI tree compatible with ISO 15118 and OCPP requirements.
-- Supports software-based key generation and SE050-backed keys.
-- Can fully regenerate the tree or partially update only SE050-related keys.
-- Supports custom passwords and SE050 key references.
+- Generates a complete PKI tree compatible with **ISO 15118-2** and **ISO 15118-20**.
+- **ISO version selectable at runtime** — `--iso-2` (default, backward compatible) or `--iso-20`.
+- ISO 15118-20 supports two crypto suites, both usable with SE050:
+  - **Suite 1** (default): P-256 / SHA-256
+  - **Suite 2**: P-521 / SHA-512
+- Supports software-based key generation and SE050-backed hardware keys.
+- Can fully regenerate the tree or partially update only SE050-related leaf certs.
 - Produces PEM and DER formatted certificates and key files.
 - Includes intermediate chains for all major CA hierarchies (V2G, CPO, CPS, OEM, MO, etc.).
-- Verifies PKI tree consistency by signing and verifying signatures using both software-based keys and SE050-backed keys.
-- Designed for rapid integration testing in the EVerest stack and similar EV charging systems.
+- Verification script (`chk_pki.sh`) validates chains, curves, and ISO-version-specific certificate profiles.
 
 ---
 
 ## PKI Hierarchy
 
-The generated hierarchy matches the structure described in ISO 15118 and the EVerest architecture:
-
 ```
                    MF_ROOT_CA
                         │
-                        ▼
                    OEM_ROOT_CA
                         │
             ┌───────────┴───────────┐
             ▼                       ▼
        OEM_SUB_CA1             OEM_SUB_CA2
-            │                       │
-            ▼                       ▼
-         OEM_LEAF             (OEM devices)
+                                    │
+                                OEM_LEAF
 
 
                                 V2G_ROOT_CA
@@ -60,11 +58,11 @@ The generated hierarchy matches the structure described in ISO 15118 and the EVe
         SECC_LEAF       CPS_LEAF        VEHICLE_LEAF     MO_SUB_CA2
    (SE050-backed key)                                       │
                                                             ▼
-                                                     MO_CONTRACT_LEAF
+                                                          MO_LEAF
+                                                         (contract)
 
-OCPP (CSMS) Hierarchy:
+OCPP (CSMS) — outside ISO 15118 scope, unchanged across versions:
   CSMS_ROOT_CA
-       │
        ├── OCPP_CLIENT  (SE050-backed key)
        └── OCPP_SERVER  (software key)
 ```
@@ -73,172 +71,246 @@ OCPP (CSMS) Hierarchy:
 
 ## Usage
 
-### Full PKI regeneration (software mode)
-Regenerates the complete PKI tree with all roots, intermediates, and leafs (software keys only):
+### ISO 15118-2 (default)
+
+Full PKI regeneration with software keys:
 ```bash
 ./gen_pki.sh --regen
+# or explicitly:
+./gen_pki.sh --regen --iso-2
 ```
 
-### Full PKI regeneration using SE050-backed SECC and OCPP client keys
-Generates the full tree, but SECC and OCPP client private keys are created in SE050:
+Full PKI regeneration with SE050-backed SECC and OCPP client keys:
 ```bash
 ./gen_pki.sh --regen --se050
 ```
 
-### Partial SE050 update only
-Keeps existing CAs and re-generates only SECC and OCPP client certificates using SE050 keys:
+Renew only the SE050-backed leaf certs (keep existing CA hierarchy):
 ```bash
 ./gen_pki.sh --se050
 ```
 
-### Custom password and key references
+---
+
+### ISO 15118-20
+
+Full regen, Suite 1 (P-256 / SHA-256):
 ```bash
-./gen_pki.sh --regen --se050 --password mypass --secc-ref 0xEF000000 --ocpp-ref 0xEE000000
+./gen_pki.sh --regen --iso-20
+```
+
+Full regen, Suite 2 (P-521 / SHA-512):
+```bash
+./gen_pki.sh --regen --iso-20 --suite 2
+```
+
+Full regen with SE050-backed keys, Suite 1 (P-256):
+```bash
+./gen_pki.sh --regen --se050 --iso-20
+```
+
+Full regen with SE050-backed keys, Suite 2 (P-521):
+```bash
+./gen_pki.sh --regen --se050 --iso-20 --suite 2
+```
+
+Renew SE050-backed leaf certs only, Suite 2:
+```bash
+./gen_pki.sh --se050 --iso-20 --suite 2
+```
+
+---
+
+### Custom output directory and password
+
+```bash
+./gen_pki.sh --regen --iso20 --out /path/to/output --password mypass
 ```
 
 All output is written under the directory specified with `--out` (default: `./`).
 
 ---
+
 ### Additional Note for OCPP Server Certificate
 
-For the **OCPP server certificate**, the following Subject Alternative Names (SANs) are defined in:
-
--   `configs/ocppServerCert.cnf`
--   `configs/ocppServerReq.cnf`
+The OCPP server certificate SAN values are hardcoded in:
+- `openssl/iso2/ocppServerCert.cnf`
+- `openssl/iso2/ocppServerReq.cnf`
 
 ```
-DNS.1 = csms.easyevse.sw.nxp.com
+DNS.1 = csms.local
 IP.1  = 10.168.8.142
 ```
 
-These values  must be updated to match your actual OCPP server hostname and IP address, because the EVSE OCPP client validates these during TLS authentication.
-
-
-
-## Notice — Development Use Only
-
-**⚠️ WARNING:**
-This script and the PKI tree it generates are for **development and testing purposes only**.
-Do **NOT** use the generated keys or certificates in production systems.
-
-### Why CA and root private keys are left in the repository
-To simplify development and testing, the script intentionally creates and stores root and CA private keys locally.
-This enables signing of CSRs from SE050-backed keys, since those private keys cannot be exported from the hardware secure element.
-
-### Production best practices
-In a secure production flow:
-1. Private keys should be generated inside the SE05x or another HSM/KMS (non-exportable).
-2. The device creates a CSR using the internal key.
-3. The CSR is exported securely to an offline or HSM-based CA for signing.
-4. The signed certificate is returned and installed on the device.
-5. The root and intermediate CA private keys are never stored on developer machines.
-
-### Secure provisioning alternatives
-For secure production provisioning of SE05x-backed devices, consider **NXP Edgelock 2GO**, which provides:
-- Secure key generation and injection,
-- Controlled certificate issuance and life-cycle management.
+These **must be updated** to match your actual OCPP server hostname and IP address, because the EVSE OCPP client validates them during TLS authentication. The same files exist in `openssl/iso20/` and must be updated there too if using -20 mode.
 
 ---
 
-## Output Tree Example
+## PKI Verification Script (`chk_pki.sh`)
+
+`chk_pki.sh` validates the PKI tree generated by `gen_pki.sh`. It must be called with the same ISO version and suite flags used to generate the PKI.
+
+### Checks performed
+
+| Step | What is checked |
+|---|---|
+| **1. File presence** | Every CA, intermediate, and leaf cert exists |
+| **2. Key format & curve** | All certs use the expected EC curve for the selected suite; SE050 keys carry the NXP magic bytes |
+| **3. Chain verification** | `openssl verify` confirms the full signing path for every entity |
+| **4. Sign/verify tests** | End-to-end cryptographic test using SECC and OCPP client keys; SE050 mode offloads signing to the secure element |
+
+### Usage
+
+```bash
+# Check ISO 15118-2 PKI in current directory (default)
+./chk_pki.sh
+
+# Check ISO 15118-2 PKI at a custom path
+./chk_pki.sh --pki /path/to/pki
+
+# Check ISO 15118-20 Suite 1 PKI
+./chk_pki.sh --iso-20
+
+# Check ISO 15118-20 Suite 2 (P-521) PKI
+./chk_pki.sh --iso-20 --suite 2
+
+# Check -20 Suite 1 PKI with SE050-backed keys
+./chk_pki.sh --iso-20 --se050
+
+# Check -20 Suite 2 PKI with SE050-backed P-521 keys
+./chk_pki.sh --iso-20 --suite 2 --se050
+
+# Custom password
+./chk_pki.sh --iso-20 --password mypass
+```
+
+---
+
+## Output Directory Structure
 
 After execution, the output directory contains:
 
 ```
 ./
  ├── certs/
- │   ├── ca/
- │   │   ├── v2g/
- │   │   ├── csms/
- │   │   ├── cso/
- │   │   ├── cps/
- │   │   ├── vehicle/
- │   │   ├── oem/
- │   │   ├── mo/
- │   │   └── mf/
- │   └── client/
- │       ├── cso/
- │       ├── csms/
- │       ├── cps/
- │       ├── vehicle/
- │       ├── oem/
- │       ├── mo/
- │       ├── v2g/
- │       └── mf/
- ├── csrs/
- └── se05x-csrs/
+ │   ├── iso2/                   (ISO 15118-2 output, created with --iso-2)
+ │   │   ├── ca/
+ │   │   │   ├── v2g/       V2G_ROOT_CA.pem / .der
+ │   │   │   ├── csms/      CSMS_ROOT_CA.pem / .der
+ │   │   │   ├── cso/       CPO_SUB_CA1, CPO_SUB_CA2
+ │   │   │   ├── cps/       CPS_SUB_CA1, CPS_SUB_CA2, INTERMEDIATE_CPS_CA_CERTS
+ │   │   │   ├── vehicle/   VEHICLE_SUB_CA1, VEHICLE_SUB_CA2
+ │   │   │   ├── oem/       OEM_ROOT_CA, OEM_SUB_CA1, OEM_SUB_CA2, OEM_CERT_CHAIN
+ │   │   │   ├── mo/        MO_ROOT_CA, MO_SUB_CA1, MO_SUB_CA2, INTERMEDIATE_MO_CA_CERTS
+ │   │   │   └── mf/        MF_ROOT_CA
+ │   │   └── client/
+ │   │       ├── cso/       SECC_LEAF.key / .pem / .der, CPO_CERT_CHAIN
+ │   │       ├── csms/      OCPP_CLIENT, OCPP_SERVER, chains
+ │   │       ├── cps/       CPS_LEAF
+ │   │       ├── vehicle/   VEHICLE_LEAF, VEHICLE_CERT_CHAIN
+ │   │       ├── oem/       OEM_LEAF
+ │   │       ├── mo/        MO_LEAF (contract cert)
+ │   │       ├── v2g/       V2G_ROOT_CA.key
+ │   │       └── mf/        MF_ROOT_CA.key
+ │   └── iso20/                  (ISO 15118-20 output, created with --iso-20)
+ │       ├── ca/
+ │       │   └── ...            (same structure as iso2/ca/)
+ │       └── client/
+ │           └── ...            (same structure as iso2/client/)
+ ├── csrs/              All certificate signing requests
+ └── se05x-csrs/        SE050 reference key handles and CSRs
 ```
 
-## 🔍 PKI Verification Script (`chk_pki.sh`)
+---
 
-A complementary utility script, `chk_pki.sh`, is provided to validate and test the PKI tree generated by `gen_pki.sh`.
-It ensures that all required certificates, chains, and key formats are correct — both for software and SE050-backed deployments.
+## Config File Structure
 
-### Features
+```
+openssl/
+ ├── iso2/                   ISO 15118-2 certificate profiles
+ │   ├── v2gRootCACert.cnf
+ │   ├── cpoSubCA1Cert.cnf
+ │   ├── cpoSubCA2Cert.cnf
+ │   ├── seccLeafCert.cnf
+ │   ├── contractLeafCert.cnf
+ │   ├── ...
+ │   └── openssl.cnf
+ └── iso20/                  ISO 15118-20 certificate profiles
+     ├── v2gRootCACert.cnf
+     ├── cpoSubCA1Cert.cnf
+     ├── cpoSubCA2Cert.cnf
+     ├── seccLeafCert.cnf
+     ├── contractLeafCert.cnf
+     ├── ...
+     └── openssl.cnf
+```
 
-- **File presence check:** Confirms that every CA, intermediate, and leaf certificate exists.
-- **Key format validation:**
-  - In **software mode**, checks that private keys are standard EC keys and can be parsed by OpenSSL.
-  - In **SE050 mode** (`--se050`), verifies that SECC and OCPP client private keys are *reference keys* containing the SE050 magic pattern (`A5A6B5B6A5A6B5B6`) as defined by the NXP SE05x provider specification.
-- **Chain validation:** Uses `openssl verify` to confirm the full signing path of all entities:
-  - `SECC_LEAF → CPO_SUB_CA2 → CPO_SUB_CA1 → V2G_ROOT_CA`
-  - `OCPP_CLIENT → CSMS_ROOT_CA`
-  - and all other leaf chains (CPS, Vehicle, OEM, MO).
-- **Functional tests:** Performs end-to-end sign/verify operations using both SECC and OCPP client keys to confirm cryptographic correctness.
-  In SE050 mode, these operations are transparently offloaded to the secure element through the NXP provider.
+---
 
-### Usage
+## Notice — Development Use Only
 
+**⚠️ WARNING:**
+This repository and the PKI it generates are for **development and testing only**.
+Do **NOT** use the generated keys or certificates in production systems.
+
+### Why CA and root private keys are kept locally
+
+To simplify development and testing, the script intentionally stores root and CA private keys on the filesystem. This enables signing of CSRs from SE050-backed keys, since those private keys cannot be exported from the hardware secure element.
+
+### Production best practices
+
+1. Private keys must be generated inside the SE05x or another HSM/KMS (non-exportable).
+2. The device creates a CSR using the internal key.
+3. The CSR is exported securely to an offline or HSM-based CA for signing.
+4. The signed certificate is returned and installed on the device.
+5. Root and intermediate CA private keys are never stored on developer machines.
+
+### Secure provisioning alternatives
+
+For production provisioning of SE05x-backed devices, consider **NXP EdgeLock 2GO**, which provides secure key generation, injection, and certificate lifecycle management.
+
+---
+
+## EVerest Integration
+
+The PKI tree generated here must be copied into the EVerest config directory when working with ISO 15118 communication, including Plug & Charge functionality.
+
+Configure Paths in the `EvseSecurity` Section in the EVerest Config File
+
+```
+  secc_leaf_cert_directory: iso2/client/cso
+  secc_leaf_key_directory: iso2/client/cso
+  v2g_ca_bundle: iso2/ca/v2g/V2G_ROOT_CA.pem
+```
+
+Quick setup (ISO 15118-2):
 ```bash
-# Verify a PKI located in the current directory
-./chk_pki.sh
-
-# Verify a PKI located at a custom path
-./chk_pki.sh --pki path
-
-# Verify PKI where SE050-backed reference keys were used
-./chk_pki.sh --se050
-
-# (Optional) specify key password for SW mode
-./chk_pki.sh --password mypass
+cp -r ./certs/iso2 config/certs/
 ```
+
+Quick setup (ISO 15118-20):
+```bash
+cp -r ./certs/iso20 config/certs/
+```
+
+If you want to use this repository's PKI instead of EVerest's auto-generated one, disable the built-in generation:
+```
+ISO15118_2_GENERATE_AND_INSTALL_CERTIFICATES=OFF
+```
+
 ---
 
 ## Dependencies
 
-- `openssl` (>= 3.0, with provider framework)
+- `openssl` >= 3.0 (with provider framework)
 - For SE050 mode:
   - `libsssProvider.so` (NXP SE05x OpenSSL provider)
   - Accessible SE05x hardware via I²C (`/dev/i2c-0:0x48`)
-  - Environment variable:
-    ```bash
-    export EX_SSS_BOOT_SSS_PORT=/dev/i2c-0:0x48
-    ```
+  - Environment variable: `export EX_SSS_BOOT_SSS_PORT=/dev/i2c-0:0x48`
 
 ---
-
-# EVerest integration
-
-The PKI tree generated in this repository must be copied to the Everest build when working with ISO 15118 communication, including Plug & Charge functionality.
-
-### Important Notes:
-- For ISO 15118 communication, you need to install:
-  - CA certificates inside:   `config/certs/ca`
-  - Client certificates, private keys, and password files inside:   `config/certs/client`
-
-**Quick Setup:**
-Simply copy all files from your output directory (default: ./) into the EVerest config/ directory:
-```
-cp -r ./* config/
-```
-
-### Auto-Generation Behavior:
-The EVerest build process can automatically generate and install certificates when instructed. However, if you want to use PKI with this repository, you must disable that feature by setting `ISO15118_2_GENERATE_AND_INSTALL_CERTIFICATES` to `OFF`.
-
 
 ## License & Disclaimer
 
 This script is provided **as-is** for demonstration and development purposes.
 Use in production is **strongly discouraged** without a secure signing infrastructure (HSM/KMS).
-
----

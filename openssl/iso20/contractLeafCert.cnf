@@ -1,0 +1,29 @@
+[ req ]
+distinguished_name  = dn
+prompt              = no
+string_mask         = utf8only
+req_extensions      = v3_req
+
+[ dn ]
+C  = FR
+O  = EasyEVSE
+OU = Mobility Operator
+CN = FREASYEVSEEVEREST001
+
+[ v3_req ]
+subjectAltName = @alt_names
+
+[ alt_names ]
+# otherName:<id-eMAID OID>;UTF8:<eMAID value>
+otherName = 1.3.6.1.4.1.62137.15118.20.99;UTF8:FREASYEVSEEVEREST001
+
+[ ext ]
+basicConstraints       = critical, CA:FALSE
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = clientAuth
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+subjectAltName         = @alt_names
+
+[ alt_names ]
+otherName = 1.3.6.1.4.1.62137.15118.20.99;UTF8:FREASYEVSEEVEREST001

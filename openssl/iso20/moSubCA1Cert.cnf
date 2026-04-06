@@ -1,0 +1,19 @@
+[ req ]
+distinguished_name  = dn
+prompt              = no
+string_mask         = utf8only
+req_extensions      = v3_req
+
+[ dn ]
+C  = FR
+O  = EasyEVSE
+OU = Mobility Operator
+CN = MO Sub CA 1
+
+[ v3_req ]
+
+[ ext ]
+basicConstraints       = critical, CA:TRUE, pathlen:1
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always

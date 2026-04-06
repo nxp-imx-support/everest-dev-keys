@@ -1,0 +1,20 @@
+[ req ]
+distinguished_name  = dn
+prompt              = no
+string_mask         = utf8only
+req_extensions      = v3_req
+
+[ dn ]
+C  = FR
+O  = EasyEVSE
+OU = V2G PKI
+CN = V2G Root CA
+
+[ v3_req ]
+# empty
+
+[ ext ]
+basicConstraints     = critical, CA:TRUE, pathlen:3
+keyUsage             = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always

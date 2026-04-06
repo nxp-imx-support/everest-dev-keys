@@ -1,0 +1,15 @@
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = everest_providers
+
+[everest_providers]
+nxp_prov = nxp_prov_sect
+default = default_sect
+
+[default_sect]
+activate = 1
+
+[nxp_prov_sect]
+module = /usr/lib/libsssProvider.so
+activate = 1
