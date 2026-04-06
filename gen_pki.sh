@@ -1,5 +1,5 @@
 #!/bin/sh
-set -ex
+set -e
 
 ###############################################################################
 # NOTICE (DEVELOPMENT ONLY)
@@ -243,10 +243,11 @@ fi
 # SE050 key generation commands
 ###############################################################################
 
+PROP=""
+
 if [ "$USE_SE050" -eq 1 ]; then
   info "SE050 provider enabled"
   PROVIDERS="-provider /usr/lib/libsssProvider.so -provider default"
-  PROP="-propquery provider=nxp_prov"
 
   SECC_KEY_CMD() {
     openssl ecparam $PROVIDERS -name "$EC_CURVE":"$SE05X_SECC_KEY_REF" -genkey -out "$1"
@@ -259,7 +260,6 @@ if [ "$USE_SE050" -eq 1 ]; then
 else
   info "Software-only mode"
   PROVIDERS="-provider default"
-  PROP=""
 
   SECC_KEY_CMD() {
     openssl ecparam -genkey -name "$EC_CURVE" \
@@ -324,7 +324,7 @@ openssl x509 -req \
   -in "$CSRS/V2G_ROOT_CA.csr" \
   -extfile "$CONFIG_DIR/v2gRootCACert.cnf" -extensions ext \
   -signkey "$CERTS/client/v2g/V2G_ROOT_CA.key" -passin pass:$PASSWORD \
-  $SHA -set_serial 10000 \
+  -set_serial 10000 \
   -out "$CERTS/ca/v2g/V2G_ROOT_CA.pem" -days $VALIDITY_V2G_ROOT_CERT
 
 ###############################################################################
@@ -348,7 +348,7 @@ openssl x509 -req \
   -in "$CSRS/MF_ROOT_CA.csr" \
   -extfile "$CONFIG_DIR/mfRootCACert.cnf" -extensions ext \
   -signkey "$CERTS/client/mf/MF_ROOT_CA.key" -passin pass:$PASSWORD \
-  $SHA -set_serial 11000 \
+  -set_serial 11000 \
   -out "$CERTS/ca/mf/MF_ROOT_CA.pem" \
   -days 3650
 
@@ -592,7 +592,7 @@ openssl x509 -req \
   -in "$CSRS/OEM_ROOT_CA.csr" \
   -extfile "$CONFIG_DIR/oemRootCACert.cnf" -extensions ext \
   -signkey "$CERTS/client/oem/OEM_ROOT_CA.key" -passin pass:$PASSWORD \
-  $SHA -set_serial 10010 \
+  -set_serial 10010 \
   -out "$CERTS/ca/oem/OEM_ROOT_CA.pem" -days $VALIDITY_OEM_ROOT_CERT
 
 openssl ecparam -genkey -name $EC_CURVE \
@@ -681,7 +681,7 @@ openssl x509 -req \
   -in "$CSRS/MO_ROOT_CA.csr" \
   -extfile "$CONFIG_DIR/moRootCACert.cnf" -extensions ext \
   -signkey "$CERTS/client/mo/MO_ROOT_CA.key" -passin pass:$PASSWORD \
-  $SHA -set_serial 10014 \
+  -set_serial 10014 \
   -out "$CERTS/ca/mo/MO_ROOT_CA.pem" -days $VALIDITY_MO_ROOT_CERT
 
 openssl ecparam -genkey -name $EC_CURVE \
