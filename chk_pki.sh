@@ -171,6 +171,24 @@ check_curve() {
   fi
 }
 
+# Verify a leaf certificate against a CA chain
+# Uses a pre-generated CA bundle when available, otherwise verifies
+# against the explicitly provided CA certificates in order
+verify_chain() {
+  leaf="$1"
+  bundle="$2"
+  shift 2
+
+  if [ -f "$bundle" ]; then
+    openssl verify -CAfile "$bundle" "$leaf"
+  else
+    TMP_CA=$(mktemp)
+    cat "$@" > "$TMP_CA"
+    openssl verify -CAfile "$TMP_CA" "$leaf"
+    rm -f "$TMP_CA"
+  fi
+}
+
 # Check that keyEncipherment is NOT present in keyUsage (required for -20 leaves)
 check_no_key_encipherment() {
   certfile="$1"
@@ -318,55 +336,58 @@ fi
 
 info "--- [4/5] Certificate chain verification ---"
 
-TMP_CA=/tmp/ev-pki-ca-bundle.pem
 
-info "Verifying: SECC_LEAF -> CPO_SUB_CA2 -> CPO_SUB_CA1 -> V2G_ROOT_CA"
-cat \
+###############################################################################
+# CHAIN VERIFICATION
+###############################################################################
+
+info "--- Certificate chain verification ---"
+
+verify_chain \
+  "$CERTS/client/cso/SECC_LEAF.pem" \
+  "$CERTS/ca/cso/CPO_CA_BUNDLE.pem" \
   "$CERTS/ca/cso/CPO_SUB_CA2.pem" \
   "$CERTS/ca/cso/CPO_SUB_CA1.pem" \
-  "$CERTS/ca/v2g/V2G_ROOT_CA.pem" > "$TMP_CA"
-openssl verify -CAfile "$TMP_CA" "$CERTS/client/cso/SECC_LEAF.pem"
-ok "SECC chain OK."
+  "$CERTS/ca/v2g/V2G_ROOT_CA.pem"
+ok "SECC chain OK"
 
-info "Verifying: OCPP_CLIENT -> CSMS_ROOT_CA"
-openssl verify -CAfile "$CERTS/ca/csms/CSMS_ROOT_CA.pem" \
-  "$CERTS/client/csms/OCPP_CLIENT.pem"
-ok "OCPP client chain OK."
+verify_chain \
+  "$CERTS/client/csms/OCPP_CLIENT.pem" \
+  "$CERTS/ca/csms/CSMS_CA_BUNDLE.pem" \
+  "$CERTS/ca/csms/CSMS_ROOT_CA.pem"
+ok "OCPP client chain OK"
 
-info "Verifying: CPS_LEAF -> CPS_SUB_CA2 -> CPS_SUB_CA1 -> V2G_ROOT_CA"
-cat \
+verify_chain \
+  "$CERTS/client/cps/CPS_LEAF.pem" \
+  "$CERTS/ca/cps/CPS_CA_BUNDLE.pem" \
   "$CERTS/ca/cps/CPS_SUB_CA2.pem" \
   "$CERTS/ca/cps/CPS_SUB_CA1.pem" \
-  "$CERTS/ca/v2g/V2G_ROOT_CA.pem" > "$TMP_CA"
-openssl verify -CAfile "$TMP_CA" "$CERTS/client/cps/CPS_LEAF.pem"
-ok "CPS chain OK."
+  "$CERTS/ca/v2g/V2G_ROOT_CA.pem"
+ok "CPS chain OK"
 
-info "Verifying: VEHICLE_LEAF -> VEHICLE_SUB_CA2 -> VEHICLE_SUB_CA1 -> V2G_ROOT_CA"
-cat \
+verify_chain \
+  "$CERTS/client/vehicle/VEHICLE_LEAF.pem" \
+  "$CERTS/ca/vehicle/VEHICLE_CA_BUNDLE.pem" \
   "$CERTS/ca/vehicle/VEHICLE_SUB_CA2.pem" \
   "$CERTS/ca/vehicle/VEHICLE_SUB_CA1.pem" \
-  "$CERTS/ca/v2g/V2G_ROOT_CA.pem" > "$TMP_CA"
-openssl verify -CAfile "$TMP_CA" "$CERTS/client/vehicle/VEHICLE_LEAF.pem"
-ok "Vehicle chain OK."
+  "$CERTS/ca/v2g/V2G_ROOT_CA.pem"
+ok "Vehicle chain OK"
 
-info "Verifying: OEM_LEAF -> OEM_SUB_CA2 -> OEM_SUB_CA1 -> OEM_ROOT_CA"
-cat \
+verify_chain \
+  "$CERTS/client/oem/OEM_LEAF.pem" \
+  "$CERTS/ca/oem/OEM_CA_BUNDLE.pem" \
   "$CERTS/ca/oem/OEM_SUB_CA2.pem" \
   "$CERTS/ca/oem/OEM_SUB_CA1.pem" \
-  "$CERTS/ca/oem/OEM_ROOT_CA.pem" > "$TMP_CA"
-openssl verify -CAfile "$TMP_CA" "$CERTS/client/oem/OEM_LEAF.pem"
-ok "OEM chain OK."
+  "$CERTS/ca/oem/OEM_ROOT_CA.pem"
+ok "OEM chain OK"
 
-info "Verifying: MO_LEAF -> MO_SUB_CA2 -> MO_SUB_CA1 -> MO_ROOT_CA"
-cat \
+verify_chain \
+  "$CERTS/client/mo/MO_LEAF.pem" \
+  "$CERTS/ca/mo/MO_CA_BUNDLE.pem" \
   "$CERTS/ca/mo/MO_SUB_CA2.pem" \
   "$CERTS/ca/mo/MO_SUB_CA1.pem" \
-  "$CERTS/ca/mo/MO_ROOT_CA.pem" > "$TMP_CA"
-openssl verify -CAfile "$TMP_CA" "$CERTS/client/mo/MO_LEAF.pem"
-ok "MO chain OK."
-
-rm -f "$TMP_CA"
-ok "All chain verifications passed."
+  "$CERTS/ca/mo/MO_ROOT_CA.pem"
+ok "MO chain OK"
 
 ###############################################################################
 # 5. SIGN / VERIFY FUNCTIONAL TESTS

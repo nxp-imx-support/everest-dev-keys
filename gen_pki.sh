@@ -798,6 +798,61 @@ cat \
 fi
 
 ###############################################################################
+# CA bundles
+###############################################################################
+
+if [ "$REGEN_ALL" -eq 1 ]; then
+  info "Creating CA bundles"
+
+  # V2G
+  cat "$CERTS/ca/v2g/V2G_ROOT_CA.pem" \
+    > "$CERTS/ca/v2g/V2G_CA_BUNDLE.pem"
+
+  # CPO / CSO
+  cat \
+    "$CERTS/ca/cso/CPO_SUB_CA2.pem" \
+    "$CERTS/ca/cso/CPO_SUB_CA1.pem" \
+    "$CERTS/ca/v2g/V2G_ROOT_CA.pem" \
+    > "$CERTS/ca/cso/CPO_CA_BUNDLE.pem"
+
+  # CPS
+  cat \
+    "$CERTS/ca/cps/CPS_SUB_CA2.pem" \
+    "$CERTS/ca/cps/CPS_SUB_CA1.pem" \
+    "$CERTS/ca/v2g/V2G_ROOT_CA.pem" \
+    > "$CERTS/ca/cps/CPS_CA_BUNDLE.pem"
+
+  # Vehicle
+  cat \
+    "$CERTS/ca/vehicle/VEHICLE_SUB_CA2.pem" \
+    "$CERTS/ca/vehicle/VEHICLE_SUB_CA1.pem" \
+    "$CERTS/ca/v2g/V2G_ROOT_CA.pem" \
+    > "$CERTS/ca/vehicle/VEHICLE_CA_BUNDLE.pem"
+
+  # OEM
+  cat \
+    "$CERTS/ca/oem/OEM_SUB_CA2.pem" \
+    "$CERTS/ca/oem/OEM_SUB_CA1.pem" \
+    "$CERTS/ca/oem/OEM_ROOT_CA.pem" \
+    > "$CERTS/ca/oem/OEM_CA_BUNDLE.pem"
+
+  # MO
+  cat \
+    "$CERTS/ca/mo/MO_SUB_CA2.pem" \
+    "$CERTS/ca/mo/MO_SUB_CA1.pem" \
+    "$CERTS/ca/mo/MO_ROOT_CA.pem" \
+    > "$CERTS/ca/mo/MO_CA_BUNDLE.pem"
+
+  # CSMS
+  cat "$CERTS/ca/csms/CSMS_ROOT_CA.pem" \
+    > "$CERTS/ca/csms/CSMS_CA_BUNDLE.pem"
+
+  # MF
+  cat "$CERTS/ca/mf/MF_ROOT_CA.pem" \
+    > "$CERTS/ca/mf/MF_CA_BUNDLE.pem"
+fi
+
+###############################################################################
 #  OCPP client (SE05x or SW)
 ###############################################################################
 
