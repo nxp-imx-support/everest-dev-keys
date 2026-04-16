@@ -17,6 +17,6 @@ CN = MO Sub CA 2
 
 [ ext ]
 basicConstraints = critical, CA:TRUE, pathlen:0
-keyUsage         = critical, keyCertSign, cRLSign
+keyUsage         = critical, digitalSignature, nonRepudiation, keyCertSign, cRLSign
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always

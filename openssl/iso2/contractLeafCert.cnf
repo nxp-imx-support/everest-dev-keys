@@ -11,17 +11,13 @@ req_extensions      = v3_req
 C  = FR
 O  = EasyEVSE
 OU = Mobility Operator
-CN = MO Contract Leaf
+CN = FR-EAS-C123ABC01
 
 [ v3_req ]
-subjectAltName = @alt_names
-
-[ alt_names ]
-email.1 = contract@mo.example
+subjectAltName = email:FR-EAS-C123ABC01@mo.local
 
 [ ext ]
 basicConstraints = critical, CA:FALSE
-keyUsage         = critical, digitalSignature
-extendedKeyUsage = clientAuth
+keyUsage         = critical, digitalSignature, nonRepudiation, keyEncipherment, keyAgreement
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always
