@@ -18,3 +18,4 @@ basicConstraints = critical, CA:FALSE
 keyUsage         = critical, digitalSignature, nonRepudiation, keyEncipherment, keyAgreement
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always
+authorityInfoAccess = OCSP;URI:http://ocsp.local:8000
